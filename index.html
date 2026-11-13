@@ -410,6 +410,101 @@
       to { transform: rotate(360deg); }
     }
 
+    /* Aviso rojo sobre los datos del evaluado */
+    .aviso-datos {
+      border: 3px solid #d00000;
+      background: #fff0f0;
+      color: #d00000;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin: 0 0 20px;
+      text-align: center;
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+
+    .rut-error {
+      display: none;
+      color: #d00000;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+
+    input.invalid { border-color: #d00000; }
+
+    /* Pantalla de envío con cuenta regresiva */
+    .countdown-number {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--primary-color);
+      line-height: 1;
+      margin: 6px 0 14px;
+    }
+
+    .send-bar-bg {
+      width: 100%;
+      max-width: 360px;
+      height: 8px;
+      background: #e5eaec;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 0 auto 18px;
+    }
+
+    .send-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-color), var(--accent-light));
+      transition: width 1s linear;
+    }
+
+    .no-cerrar {
+      display: inline-block;
+      border: 3px solid #d00000;
+      background: #fff0f0;
+      color: #d00000;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 1rem;
+    }
+
+    .send-status {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .send-status.warn { color: #b45309; font-weight: 600; }
+
+    .retry-btn {
+      display: none;
+      margin: 16px auto 0;
+      padding: 11px 22px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-color);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .pending-banner {
+      display: none;
+      background: #fffbeb;
+      border-left: 4px solid #d97706;
+      color: #78350f;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+
     @media (max-width: 600px) {
       .form-grid { grid-template-columns: 1fr; }
       .options-grid { grid-template-columns: 1fr 1fr; }
@@ -445,7 +540,15 @@
 
         <input type="hidden" name="_subject" id="email-subject" value="Resultado Evaluación BIS-11">
 
+        <div id="pending-banner" class="pending-banner"></div>
+
         <div class="section-title">Datos del Evaluado</div>
+
+        <div class="aviso-datos">
+          ⚠️ REVISE BIEN SU NOMBRE Y RUT ANTES DE CONTINUAR.<br>
+          Su informe se emitirá con los datos que escriba aquí.
+          Si hay un error, se cobrará un nuevo informe.
+        </div>
 
         <div class="form-grid">
           <div class="form-group">
@@ -462,7 +565,8 @@
           </div>
           <div class="form-group">
             <label class="field-label" for="rut">RUT</label>
-            <input type="text" id="rut" name="RUT Evaluado" placeholder="12.345.678-9" maxlength="12" required>
+            <input type="text" id="rut" name="RUT Evaluado" placeholder="12.345.678-9" maxlength="12" inputmode="text" autocomplete="off" required>
+            <div class="rut-error" id="rut-error">RUT no válido. Revise los números y el dígito verificador.</div>
           </div>
           <div class="form-group">
             <label class="field-label" for="edad">Edad</label>
@@ -575,10 +679,14 @@
       <!-- PANTALLA DE REVISIÓN ANTES DE ENVIAR -->
       <div id="review-screen" class="hidden">
         <div class="section-title">Revise sus Datos antes de Enviar</div>
-        <div class="instructions" style="text-align:left;">
-          <div id="review-summary" style="font-size:0.95rem; line-height:1.9;"></div>
+        <div class="aviso-datos" style="display:block;">
+          ⚠️ VERIFIQUE QUE SU NOMBRE Y RUT ESTÉN BIEN ESCRITOS.<br>
+          Si hay un error, se cobrará un nuevo informe.
         </div>
-        <div class="helper-text" style="margin-bottom:14px;">Verifique que su nombre, RUT y edad estén correctos. Si necesita corregir algo, use el botón "Editar".</div>
+        <div class="instructions" style="text-align:left;">
+          <div id="review-summary" style="font-size:1.05rem; line-height:1.9;"></div>
+        </div>
+        <div class="helper-text" style="margin-bottom:14px;">Si necesita corregir algo, use el botón "Editar".</div>
         <div style="display:flex; gap:12px;">
           <button type="button" class="submit-btn" style="background-color:var(--text-muted);" onclick="hideReview()">Editar</button>
           <button type="button" class="submit-btn" onclick="finalSubmit()">Confirmar y Enviar</button>
@@ -588,9 +696,13 @@
   </div>
 
   <div id="sending-screen" class="hidden">
-    <div class="spinner"></div>
-    <h2 style="color:var(--primary-color); font-size:1.15rem;">Generando y enviando su informe...</h2>
-    <p style="color:var(--text-muted); font-size:0.9rem;">Por favor no cierre esta ventana.</p>
+    <div class="no-cerrar">⚠️ NO CIERRE NI APAGUE ESTA PANTALLA</div>
+    <div class="spinner" id="send-spinner"></div>
+    <h2 id="send-title" style="color:var(--primary-color); font-size:1.15rem; margin:0 0 6px;">Enviando su evaluación...</h2>
+    <div class="countdown-number" id="send-countdown">10</div>
+    <div class="send-bar-bg"><div class="send-bar-fill" id="send-bar"></div></div>
+    <p class="send-status" id="send-status">Espere unos segundos hasta que aparezca la confirmación.</p>
+    <button type="button" class="retry-btn" id="retry-btn" onclick="reintentarAhora()">Reintentar ahora</button>
   </div>
 
   <div id="thank-you-screen" class="hidden">
@@ -603,9 +715,6 @@
       Psicólogo · Registro N° 97596
     </div>
   </div>
-
-
-  <iframe id="hidden-target-frame" name="hidden-target-frame" style="display:none;"></iframe>
 
 </div>
 
@@ -758,6 +867,34 @@
     return dv ? `${body}-${dv}` : body;
   }
 
+  // Valida un RUT chileno con el algoritmo módulo 11
+  function validarRut(valor) {
+    const clean = String(valor).replace(/[^0-9kK]/g, '').toUpperCase();
+    if (clean.length < 2) return false;
+    const cuerpo = clean.slice(0, -1);
+    const dv = clean.slice(-1);
+    if (!/^\d+$/.test(cuerpo) || cuerpo.length < 6) return false;
+    let suma = 0;
+    let mult = 2;
+    for (let i = cuerpo.length - 1; i >= 0; i--) {
+      suma += parseInt(cuerpo[i], 10) * mult;
+      mult = mult === 7 ? 2 : mult + 1;
+    }
+    const resto = 11 - (suma % 11);
+    const dvEsperado = resto === 11 ? '0' : (resto === 10 ? 'K' : String(resto));
+    return dv === dvEsperado;
+  }
+
+  function actualizarErrorRut() {
+    const rutInput = document.getElementById('rut');
+    const err = document.getElementById('rut-error');
+    const valor = rutInput.value.trim();
+    // Solo mostramos el error cuando ya escribió un RUT completo y es inválido
+    const mostrar = valor.length >= 9 && !validarRut(valor);
+    err.style.display = mostrar ? 'block' : 'none';
+    rutInput.classList.toggle('invalid', mostrar);
+  }
+
   function setupRutFormatting() {
     const rutInput = document.getElementById('rut');
     rutInput.addEventListener('input', (e) => {
@@ -766,6 +903,14 @@
       if (cursorAtEnd) {
         e.target.selectionStart = e.target.selectionEnd = e.target.value.length;
       }
+      actualizarErrorRut();
+    });
+    rutInput.addEventListener('blur', () => {
+      const valor = rutInput.value.trim();
+      const err = document.getElementById('rut-error');
+      const malo = valor.length > 0 && !validarRut(valor);
+      err.style.display = malo ? 'block' : 'none';
+      rutInput.classList.toggle('invalid', malo);
     });
   }
 
@@ -789,10 +934,15 @@
     const consent = document.getElementById('consent').checked;
     const motivo = document.querySelector('input[name="Motivo Evaluacion"]:checked');
 
-    const complete = answered === 30 && nombres && apPaterno && apMaterno && rut && edad && sexo && motivo && consent;
+    const rutOk = validarRut(rut);
+    const complete = answered === 30 && nombres && apPaterno && apMaterno && rutOk && edad && sexo && motivo && consent;
     const btn = document.getElementById('review-btn');
     btn.disabled = !complete;
-    document.getElementById('helper-text').style.display = complete ? 'none' : 'block';
+    const helper = document.getElementById('helper-text');
+    helper.textContent = (rut && !rutOk)
+      ? 'El RUT ingresado no es válido. Corríjalo para continuar.'
+      : 'Complete todos los ítems y acepte la declaración para continuar.';
+    helper.style.display = complete ? 'none' : 'block';
   }
 
   function setupFormListeners() {
@@ -836,7 +986,7 @@
     `;
 
     document.querySelector('.section-title:nth-of-type(1)');
-    document.getElementById('bis-form').querySelectorAll('.form-grid, .confidentiality, .progress-wrap, #items-container, .consent-box, #review-btn, .helper-text').forEach(el => {
+    document.getElementById('bis-form').querySelectorAll('.aviso-datos, .form-grid, .confidentiality, .progress-wrap, #items-container, .consent-box, #review-btn, .helper-text').forEach(el => {
       el.classList.add('hidden');
     });
     document.querySelectorAll('.section-title').forEach(el => el.classList.add('hidden'));
@@ -848,7 +998,7 @@
 
   function hideReview() {
     document.getElementById('review-screen').classList.add('hidden');
-    document.getElementById('bis-form').querySelectorAll('.form-grid, .confidentiality, .progress-wrap, #items-container, .consent-box, #review-btn, .helper-text').forEach(el => {
+    document.getElementById('bis-form').querySelectorAll('.aviso-datos, .form-grid, .confidentiality, .progress-wrap, #items-container, .consent-box, #review-btn, .helper-text').forEach(el => {
       el.classList.remove('hidden');
     });
     document.querySelectorAll('.section-title').forEach(el => el.classList.remove('hidden'));
@@ -1222,62 +1372,210 @@
       pdfFileName
     };
 
-    // URL de tu Google Apps Script (termina en /exec).
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxg1pRL9oZEJJNjKWwtCTR_-kGJcX9MnETyRBKupSBpd5HQlkxhnkjtdK6ON72pPnR6/exec";
+    // Identificador único del envío (permite detectar duplicados en el servidor si hubiera un reintento)
+    payload.envioId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    // Envío vía formulario oculto + iframe: evita el bloqueo de CORS que
-    // impide leer la respuesta de Apps Script desde fetch en un dominio
-    // distinto (GitHub Pages). No podemos leer la respuesta, así que
-    // mostramos la pantalla de agradecimiento tras un breve margen de
-    // tiempo, asumiendo éxito (Apps Script sí procesa y envía el correo).
-    const hiddenForm = document.createElement('form');
-    hiddenForm.method = 'POST';
-    hiddenForm.action = APPS_SCRIPT_URL;
-    hiddenForm.target = 'hidden-target-frame';
-    hiddenForm.style.display = 'none';
+    // 1) PRIMERO se guarda en el dispositivo; así no se pierde aunque falle la señal o cierren la app
+    const item = { id: payload.envioId, payload, creado: Date.now() };
+    encolarEnvio(item);
 
-    const payloadInput = document.createElement('input');
-    payloadInput.type = 'hidden';
-    payloadInput.name = 'payload';
-    payloadInput.value = JSON.stringify(payload);
-    hiddenForm.appendChild(payloadInput);
+    // 2) Luego se intenta enviar, con reintentos y cuenta regresiva
+    iniciarEnvio(item);
+  }
 
-    // Esperamos a que el servidor (Apps Script) termine de responder antes de
-    // mostrar el agradecimiento. Así el envío no se corta si el PDF es pesado
-    // o la conexión es lenta (antes se asumía éxito a los 2,5 s fijos).
-    const targetFrame = document.getElementById('hidden-target-frame');
-    let finalizado = false;
+  // ------------------------------------------------------------------
+  // ENVÍO CONFIABLE: cola local + reintentos
+  // ------------------------------------------------------------------
+  // URL de tu Google Apps Script (termina en /exec).
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxg1pRL9oZEJJNjKWwtCTR_-kGJcX9MnETyRBKupSBpd5HQlkxhnkjtdK6ON72pPnR6/exec";
+  const COLA_KEY = 'bis11_pendientes_v1';
+  const SEGUNDOS_CUENTA = 10;
+  const ESPERAS_REINTENTO = [2, 4, 8, 15]; // segundos; el último valor se repite
+  const TIMEOUT_ENVIO_MS = 60000;
 
-    const finalizarEnvio = () => {
-      if (finalizado) return;
-      finalizado = true;
-      clearTimeout(fallbackTimer);
+  let colaMemoria = [];      // respaldo si localStorage no está disponible
+  let envioActivoId = null;  // id del envío que está en pantalla
+  let envioEnCurso = false;  // evita dos envíos simultáneos del mismo ítem
+
+  function leerCola() {
+    try {
+      const raw = localStorage.getItem(COLA_KEY);
+      return raw ? JSON.parse(raw) : colaMemoria.slice();
+    } catch (e) {
+      return colaMemoria.slice();
+    }
+  }
+
+  function guardarCola(cola) {
+    colaMemoria = cola.slice();
+    try { localStorage.setItem(COLA_KEY, JSON.stringify(cola)); } catch (e) { /* sin almacenamiento: queda en memoria */ }
+  }
+
+  function encolarEnvio(item) {
+    const cola = leerCola().filter(i => i.id !== item.id);
+    cola.push(item);
+    guardarCola(cola);
+  }
+
+  function quitarDeCola(id) {
+    guardarCola(leerCola().filter(i => i.id !== id));
+  }
+
+  // Envía un ítem al Apps Script. Devuelve true solo si el servidor respondió.
+  // (mode "no-cors": no se puede leer la respuesta, pero la promesa se resuelve
+  // únicamente si la petición llegó y el servidor respondió; falla si no hay señal.)
+  async function enviarItem(item) {
+    if (navigator.onLine === false) return false;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_ENVIO_MS);
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: new URLSearchParams({ payload: JSON.stringify(item.payload) }),
+        signal: ctrl.signal
+      });
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const pausa = (seg) => new Promise(r => setTimeout(r, seg * 1000));
+
+  const avisarSalida = (e) => {
+    e.preventDefault();
+    e.returnValue = '';
+  };
+
+  let temporizadorCuenta = null;
+
+  function iniciarEnvio(item) {
+    envioActivoId = item.id;
+    window.addEventListener('beforeunload', avisarSalida);
+
+    document.getElementById('test-screen').classList.add('hidden');
+    document.getElementById('review-screen').classList.add('hidden');
+    document.getElementById('thank-you-screen').classList.add('hidden');
+    document.getElementById('sending-screen').classList.remove('hidden');
+    window.scrollTo(0, 0);
+
+    const elNumero = document.getElementById('send-countdown');
+    const elBarra = document.getElementById('send-bar');
+    const elTitulo = document.getElementById('send-title');
+    const elEstado = document.getElementById('send-status');
+    const elReintentar = document.getElementById('retry-btn');
+    const elSpinner = document.getElementById('send-spinner');
+
+    let restante = SEGUNDOS_CUENTA;
+    let cuentaTerminada = false;
+    let enviado = false;
+    let fallos = 0;
+
+    elNumero.textContent = restante;
+    elBarra.style.width = '0%';
+    elReintentar.style.display = 'none';
+    elTitulo.textContent = 'Enviando su evaluación...';
+    elEstado.className = 'send-status';
+    elEstado.textContent = 'Espere unos segundos hasta que aparezca la confirmación.';
+
+    const terminarSiCorresponde = () => {
+      if (!enviado || !cuentaTerminada) return;
       window.removeEventListener('beforeunload', avisarSalida);
-      if (hiddenForm.parentNode) hiddenForm.parentNode.removeChild(hiddenForm);
+      envioActivoId = null;
       document.getElementById('sending-screen').classList.add('hidden');
       document.getElementById('thank-you-screen').classList.remove('hidden');
       window.scrollTo(0, 0);
     };
 
-    // Evita que cierren/recarguen la página mientras se está enviando
-    const avisarSalida = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
+    // Cuenta regresiva (mínimo de tiempo en pantalla, aunque el envío sea rápido)
+    clearInterval(temporizadorCuenta);
+    temporizadorCuenta = setInterval(() => {
+      restante--;
+      if (restante <= 0) {
+        clearInterval(temporizadorCuenta);
+        cuentaTerminada = true;
+        elNumero.textContent = '0';
+        elBarra.style.width = '100%';
+        if (!enviado) {
+          elTitulo.textContent = 'Aún enviando... no cierre la pantalla';
+          elEstado.className = 'send-status warn';
+          elEstado.textContent = 'Sus respuestas están guardadas en este dispositivo. Mantenga esta pantalla abierta hasta ver la confirmación.';
+        }
+        terminarSiCorresponde();
+      } else {
+        elNumero.textContent = restante;
+        elBarra.style.width = `${((SEGUNDOS_CUENTA - restante) / SEGUNDOS_CUENTA) * 100}%`;
+      }
+    }, 1000);
+
+    // Bucle de envío con reintentos (se repite hasta que el servidor responda)
+    const intentar = async () => {
+      if (envioEnCurso || enviado) return;
+      envioEnCurso = true;
+      while (!enviado) {
+        const ok = await enviarItem(item);
+        if (ok) {
+          enviado = true;
+          quitarDeCola(item.id);
+          elSpinner.style.display = 'none';
+          elTitulo.textContent = '✓ Enviado correctamente';
+          elEstado.className = 'send-status';
+          elEstado.textContent = cuentaTerminada
+            ? 'Ya puede cerrar esta pantalla.'
+            : 'Espere a que termine la cuenta regresiva.';
+          elReintentar.style.display = 'none';
+          terminarSiCorresponde();
+          break;
+        }
+        fallos++;
+        elTitulo.textContent = 'Sin conexión estable...';
+        elEstado.className = 'send-status warn';
+        elEstado.textContent = 'Sus respuestas están guardadas en este dispositivo. NO cierre esta pantalla: se reintentará automáticamente.';
+        elReintentar.style.display = 'block';
+        const espera = ESPERAS_REINTENTO[Math.min(fallos - 1, ESPERAS_REINTENTO.length - 1)];
+        await pausa(espera);
+      }
+      envioEnCurso = false;
     };
-    window.addEventListener('beforeunload', avisarSalida);
 
-    // Se dispara cuando el servidor responde (aunque no podamos leer la respuesta por CORS)
-    if (targetFrame) targetFrame.addEventListener('load', () => {
-      // pequeña espera para que la pantalla de "enviando" no parpadee
-      setTimeout(finalizarEnvio, 800);
-    }, { once: true });
+    // Exponemos el reintento manual / automático al volver la señal
+    window.reintentarAhora = () => { if (!envioEnCurso) intentar(); };
+    window.__reintentoOnline = () => { if (!envioEnCurso) intentar(); };
 
-    // Respaldo: si por algún motivo nunca llega el "load", no dejamos al usuario colgado
-    const fallbackTimer = setTimeout(finalizarEnvio, 45000);
-
-    document.body.appendChild(hiddenForm);
-    hiddenForm.submit();
+    intentar();
   }
+
+  // Envía en segundo plano evaluaciones guardadas que no alcanzaron a enviarse
+  // (por ejemplo, si cerraron la app antes de tiempo o no había señal)
+  async function procesarPendientes() {
+    const cola = leerCola().filter(i => i.id !== envioActivoId);
+    if (!cola.length) return;
+
+    const banner = document.getElementById('pending-banner');
+    banner.style.display = 'block';
+    banner.textContent = 'Se encontró una evaluación que no alcanzó a enviarse. Reenviando...';
+
+    let todoOk = true;
+    for (const it of cola) {
+      const ok = await enviarItem(it);
+      if (ok) quitarDeCola(it.id); else todoOk = false;
+    }
+
+    if (todoOk) {
+      banner.textContent = '✓ La evaluación pendiente fue enviada correctamente.';
+      setTimeout(() => { banner.style.display = 'none'; }, 8000);
+    } else {
+      banner.textContent = 'La evaluación pendiente aún no se pudo enviar. Se reintentará automáticamente cuando haya conexión. No borre los datos del navegador.';
+    }
+  }
+
+  window.addEventListener('online', () => {
+    if (envioActivoId && window.__reintentoOnline) window.__reintentoOnline();
+    else procesarPendientes();
+  });
 
   window.onload = function() {
     renderItems();
@@ -1285,6 +1583,7 @@
     setupRutFormatting();
     setupFormListeners();
     recordStartTime();
+    procesarPendientes();
   };
 </script>
 
