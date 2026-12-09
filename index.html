@@ -126,6 +126,20 @@
       margin-bottom: 8px;
     }
 
+    .warning-red {
+      background-color: #fef2f2;
+      border: 2px solid #dc2626;
+      border-left-width: 6px;
+      color: #b91c1c;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .warning-red strong { color: #991b1b; display: block; margin-bottom: 3px; }
+
     .confidentiality {
       background-color: #fffbeb;
       border-left: 4px solid #d97706;
@@ -447,6 +461,11 @@
 
         <div class="section-title">Datos del Evaluado</div>
 
+        <div class="warning-red">
+          <strong>⚠ Importante: revise sus datos con atención</strong>
+          Escriba con cuidado sus nombres, apellidos, RUT y edad, tal como aparecen en su cédula. Quedarán impresos en su informe y, si hay algún error, se cobrará un informe nuevo.
+        </div>
+
         <div class="form-grid">
           <div class="form-group">
             <label class="field-label" for="nombres">Nombres</label>
@@ -578,7 +597,10 @@
         <div class="instructions" style="text-align:left;">
           <div id="review-summary" style="font-size:0.95rem; line-height:1.9;"></div>
         </div>
-        <div class="helper-text" style="margin-bottom:14px;">Verifique que su nombre, RUT y edad estén correctos. Si necesita corregir algo, use el botón "Editar".</div>
+        <div class="warning-red" style="margin-bottom:14px;">
+          <strong>⚠ Última revisión</strong>
+          Verifique que su nombre, apellidos, RUT y edad estén correctos. Un error implicará el cobro de un informe nuevo. Para corregir, use el botón "Editar".
+        </div>
         <div style="display:flex; gap:12px;">
           <button type="button" class="submit-btn" style="background-color:var(--text-muted);" onclick="hideReview()">Editar</button>
           <button type="button" class="submit-btn" onclick="finalSubmit()">Confirmar y Enviar</button>
@@ -590,7 +612,10 @@
   <div id="sending-screen" class="hidden">
     <div class="spinner"></div>
     <h2 style="color:var(--primary-color); font-size:1.15rem;">Generando y enviando su informe...</h2>
-    <p style="color:var(--text-muted); font-size:0.9rem;">Por favor no cierre esta ventana.</p>
+    <div class="warning-red" style="max-width:480px; margin:18px auto 0; text-align:left;">
+      <strong>⚠ No cierre ni salga de esta página</strong>
+      Espere el mensaje "Evaluación Completada". Si cierra o pierde la señal antes, su informe no llegará y deberá repetir la evaluación.
+    </div>
   </div>
 
   <div id="thank-you-screen" class="hidden">
@@ -704,9 +729,9 @@
     const aptoTxt = sexo === "F" ? "APTA" : "APTO";
     const cargoTxt = (cargoTexto[cargoValue] && cargoTexto[cargoValue][sexo]) || cargoValue.toUpperCase();
     if (esApto) {
-      return `${nombreCorto} SE ENCUENTRA ${aptoTxt} PARA DESEMPEÑAR FUNCIONES COMO ${cargoTxt}.`;
+      return `${nombreCorto} SE ENCUENTRA ${aptoTxt} PARA DESEMPEÑAR FUNCIONES COMO ${cargoTxt} (Ley 21.659, art. 46 N° 2)`;
     }
-    return `${nombreCorto} NO SE ENCUENTRA ${aptoTxt} PARA DESEMPEÑAR FUNCIONES COMO ${cargoTxt}, REQUIRIENDO EVALUACIÓN COMPLEMENTARIA.`;
+    return `${nombreCorto} NO SE ENCUENTRA ${aptoTxt} PARA DESEMPEÑAR FUNCIONES COMO ${cargoTxt}, REQUIRIENDO EVALUACIÓN COMPLEMENTARIA (Ley 21.659, art. 46 N° 2)`;
   }
 
   // QR de validación del certificado (Superintendencia de Salud), imagen fija
@@ -1001,7 +1026,7 @@
     doc.text(headerFechaLineas, marginLeft + colTecnicasAncho + padX, y + padY + 3.8);
     y += headerAltura;
 
-    const tecnicas = ['ENTREVISTA POR COMPETENCIAS', 'ESCALA DE IMPULSIVIDAD DE BARRATT (BIS-11)'];
+    const tecnicas = ['ESCALA DE IMPULSIVIDAD DE BARRATT (BIS-11)'];
     doc.setFont('helvetica', 'normal');
     const filasTecnicas = tecnicas.map(t => doc.splitTextToSize(t, colTecnicasAncho - padX * 2));
     const alturasFilas = filasTecnicas.map(lineas => lineas.length * lineHeight + padY * 2);
